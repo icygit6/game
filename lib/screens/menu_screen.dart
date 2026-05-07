@@ -1,9 +1,69 @@
+import 'dart:async';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'game_screen.dart';
 import 'how_to_play_screen.dart';
 
-class MenuScreen extends StatelessWidget {
+class MenuScreen extends StatefulWidget {
   const MenuScreen({super.key});
+
+  @override
+  State<MenuScreen> createState() => _MenuScreenState();
+}
+
+class _MenuScreenState extends State<MenuScreen>
+    with SingleTickerProviderStateMixin {
+  static const _sprites = [
+    'lib/images/mario.png',
+    'lib/images/boo.png',
+    'lib/images/goomba.png',
+    'lib/images/koopa.png',
+    'lib/images/shyguy.png',
+    'lib/images/ghost_scared.png',
+  ];
+
+  static final _rng = Random();
+
+  int _spriteIndex = 0;
+  Timer? _cycleTimer;
+
+  // Bounce animation for the sprite
+  late AnimationController _bounceController;
+  late Animation<double> _bounceAnim;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _spriteIndex = _rng.nextInt(_sprites.length);
+
+    _bounceController = AnimationController(
+      duration: const Duration(milliseconds: 600),
+      vsync: this,
+    )..repeat(reverse: true);
+
+    _bounceAnim = Tween<double>(begin: 0, end: -12).animate(
+      CurvedAnimation(parent: _bounceController, curve: Curves.easeInOut),
+    );
+
+    // Cycle to a different random sprite every 2 seconds
+    _cycleTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+      setState(() {
+        int next;
+        do {
+          next = _rng.nextInt(_sprites.length);
+        } while (next == _spriteIndex && _sprites.length > 1);
+        _spriteIndex = next;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _cycleTimer?.cancel();
+    _bounceController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +96,7 @@ class MenuScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 6),
                 const Text(
                   'PAC-MAN',
                   style: TextStyle(
@@ -52,40 +112,60 @@ class MenuScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 60),
+                const SizedBox(height: 36),
+
+                // Bouncing + cycling sprite showcase
+                AnimatedBuilder(
+                  animation: _bounceAnim,
+                  builder: (context, child) {
+                    return Transform.translate(
+                      offset: Offset(0, _bounceAnim.value),
+                      child: child,
+                    );
+                  },
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 400),
+                    transitionBuilder: (child, anim) => ScaleTransition(
+                      scale: anim,
+                      child: FadeTransition(opacity: anim, child: child),
+                    ),
+                    child: Image.asset(
+                      _sprites[_spriteIndex],
+                      key: ValueKey(_spriteIndex),
+                      width: 80,
+                      height: 80,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.medium,
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 36),
                 _buildMenuButton(
                   context,
                   'START GAME',
                   const Color(0xFFE52521),
-                  () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const GameScreen(),
-                      ),
-                    );
-                  },
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const GameScreen()),
+                  ),
                 ),
                 const SizedBox(height: 20),
                 _buildMenuButton(
                   context,
                   'HOW TO PLAY',
                   const Color(0xFF00A651),
-                  () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const HowToPlayScreen(),
-                      ),
-                    );
-                  },
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const HowToPlayScreen()),
+                  ),
                 ),
-                const SizedBox(height: 40),
+                const SizedBox(height: 36),
                 const Text(
-                  '🍄 Collect coins & stars! 🍄',
+                  'Collect coins & stars!',
                   style: TextStyle(
-                    fontSize: 18,
-                    color: Colors.white,
+                    fontSize: 16,
+                    color: Colors.white70,
                     fontWeight: FontWeight.w500,
                   ),
                 ),

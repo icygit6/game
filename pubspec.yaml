@@ -15,6 +15,13 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.13.1
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "lib/images/pacman.png"
+  min_sdk_android: 21 # android min sdk min_sdk_android is not required, but supported
 
 flutter:
   uses-material-design: true
